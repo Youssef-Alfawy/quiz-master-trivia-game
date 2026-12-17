@@ -4,7 +4,8 @@ const sounds = {
   start: new Audio("./sounds/start.wav"),
   correct: new Audio("./sounds/correct.wav"),
   wrong: new Audio("./sounds/wrong.wav"),
-  warning: new Audio("./sounds/warning.wav")
+  warning: new Audio("./sounds/warning.wav"),
+  complete: new Audio("./sounds/complete.wav"),
 };
 
 function playSound(name) {
@@ -20,24 +21,26 @@ function playSound(name) {
 
 // Bnfta7 w n2fel el custom dropdowns
 function initCustomSelects() {
-  document.querySelectorAll(".custom-select").forEach(select => {
+  document.querySelectorAll(".custom-select").forEach((select) => {
     const trigger = select.querySelector(".custom-select-trigger");
     const options = select.querySelectorAll(".custom-select-option");
-    const hiddenInput = select.parentElement.querySelector('input[type="hidden"]');
+    const hiddenInput = select.parentElement.querySelector(
+      'input[type="hidden"]',
+    );
     const textSpan = trigger.querySelector(".custom-select-text");
     const iconSpan = trigger.querySelector(".custom-select-icon");
 
-    trigger.addEventListener("click", event => {
+    trigger.addEventListener("click", (event) => {
       event.stopPropagation();
 
-      document.querySelectorAll(".custom-select.open").forEach(item => {
+      document.querySelectorAll(".custom-select.open").forEach((item) => {
         if (item !== select) item.classList.remove("open");
       });
 
       select.classList.toggle("open");
     });
 
-    options.forEach(option => {
+    options.forEach((option) => {
       option.addEventListener("click", () => {
         const value = option.dataset.value;
         const icon = option.querySelector("i")?.outerHTML || "";
@@ -48,7 +51,7 @@ function initCustomSelects() {
         textSpan.textContent = text;
         iconSpan.innerHTML = icon;
 
-        options.forEach(item => item.classList.remove("selected"));
+        options.forEach((item) => item.classList.remove("selected"));
         option.classList.add("selected");
         select.classList.remove("open");
       });
@@ -58,7 +61,7 @@ function initCustomSelects() {
 
 // Bn7arek zorar zeyada we no2san 3adad el as2ela
 function initNumberInputs() {
-  document.querySelectorAll(".number-btn").forEach(button => {
+  document.querySelectorAll(".number-btn").forEach((button) => {
     button.addEventListener("click", () => {
       const wrapper = button.closest(".number-input-wrapper");
       const input = wrapper.querySelector('input[type="number"]');
@@ -78,7 +81,7 @@ function initNumberInputs() {
 // Bn2fel el dropdown law dosna barra el menu
 function initClickOutside() {
   document.addEventListener("click", () => {
-    document.querySelectorAll(".custom-select.open").forEach(select => {
+    document.querySelectorAll(".custom-select.open").forEach((select) => {
       select.classList.remove("open");
     });
   });
@@ -96,11 +99,11 @@ class Quiz {
     this.currentQuestionIndex = 0;
   }
 
-// Bnshra7 el step da
+  // Bnshra7 el step da
   buildApiUrl() {
     const params = new URLSearchParams({
       amount: this.numberOfQuestions,
-      difficulty: this.difficulty
+      difficulty: this.difficulty,
     });
 
     if (this.category) params.append("category", this.category);
@@ -110,12 +113,15 @@ class Quiz {
   // Bngeb el as2ela mn OpenTDB
   async getQuestions() {
     const response = await fetch(this.buildApiUrl());
-    if (!response.ok) throw new Error("Could not connect to the questions API.");
+    if (!response.ok)
+      throw new Error("Could not connect to the questions API.");
 
     const data = await response.json();
 
     if (data.response_code === 1) {
-      throw new Error("Not enough questions for these settings. Try another category or fewer questions.");
+      throw new Error(
+        "Not enough questions for these settings. Try another category or fewer questions.",
+      );
     }
     if (data.response_code === 2) {
       throw new Error("The selected quiz settings are invalid.");
@@ -123,7 +129,11 @@ class Quiz {
     if (data.response_code === 3 || data.response_code === 4) {
       throw new Error("The API could not find questions. Please try again.");
     }
-    if (data.response_code !== 0 || !Array.isArray(data.results) || data.results.length === 0) {
+    if (
+      data.response_code !== 0 ||
+      !Array.isArray(data.results) ||
+      data.results.length === 0
+    ) {
       throw new Error("No questions were returned. Please try again.");
     }
 
@@ -173,7 +183,9 @@ class Quiz {
   isHighScore() {
     const scores = this.getHighScores();
     const percentage = this.getScorePercentage();
-    return scores.length < 10 || percentage > scores[scores.length - 1].percentage;
+    return (
+      scores.length < 10 || percentage > scores[scores.length - 1].percentage
+    );
   }
 
   // Bn5azen a7san 10 natayeg
@@ -186,13 +198,16 @@ class Quiz {
       total: this.questions.length,
       percentage: this.getScorePercentage(),
       difficulty: this.difficulty,
-      date: new Date().toLocaleDateString()
+      date: new Date().toLocaleDateString(),
     });
 
     scores.sort((a, b) => b.percentage - a.percentage || b.score - a.score);
 
     try {
-      localStorage.setItem("quizHighScores", JSON.stringify(scores.slice(0, 10)));
+      localStorage.setItem(
+        "quizHighScores",
+        JSON.stringify(scores.slice(0, 10)),
+      );
     } catch (error) {
       // Momken localStorage mayeb2ash available fel private mode
     }
@@ -200,19 +215,23 @@ class Quiz {
 
   // Bn3red natiget el game wel leaderboard
   endQuiz() {
+    playSound("complete");
     const percentage = this.getScorePercentage();
     const highScore = this.isHighScore();
     if (highScore) this.saveHighScore();
 
     const scores = this.getHighScores();
-    const leaderboard = scores.slice(0, 10).map((item, index) => {
-      const rankClass = ["gold", "silver", "bronze"][index] || "";
-      return `<li class="leaderboard-item ${rankClass}">
+    const leaderboard = scores
+      .slice(0, 10)
+      .map((item, index) => {
+        const rankClass = ["gold", "silver", "bronze"][index] || "";
+        return `<li class="leaderboard-item ${rankClass}">
         <span class="leaderboard-rank">#${index + 1}</span>
         <span class="leaderboard-name">${this.escapeHtml(item.name)}</span>
         <span class="leaderboard-score">${item.percentage}%</span>
       </li>`;
-    }).join("");
+      })
+      .join("");
 
     return `<div class="game-card results-card">
       <h2 class="results-title">Quiz Complete!</h2>
@@ -231,9 +250,17 @@ class Quiz {
 
   // Bn2amen el text abl ma n7oto fel HTML
   escapeHtml(value) {
-    return String(value).replace(/[&<>"']/g, char => ({
-      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;"
-    })[char]);
+    return String(value).replace(
+      /[&<>"']/g,
+      (char) =>
+        ({
+          "&": "&amp;",
+          "<": "&lt;",
+          ">": "&gt;",
+          '"': "&quot;",
+          "'": "&#039;",
+        })[char],
+    );
   }
 }
 
@@ -248,7 +275,9 @@ class Question {
     this.question = this.decodeHtml(this.questionData.question);
     this.correctAnswer = this.decodeHtml(this.questionData.correct_answer);
     this.category = this.decodeHtml(this.questionData.category);
-    this.wrongAnswers = this.questionData.incorrect_answers.map(answer => this.decodeHtml(answer));
+    this.wrongAnswers = this.questionData.incorrect_answers.map((answer) =>
+      this.decodeHtml(answer),
+    );
     this.allAnswers = this.shuffleAnswers();
     this.answered = false;
     this.timerInterval = null;
@@ -266,9 +295,17 @@ class Question {
 
   // Bn2amen el text abl ma n3redo
   escapeHtml(value) {
-    return String(value).replace(/[&<>"']/g, char => ({
-      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;"
-    })[char]);
+    return String(value).replace(
+      /[&<>"']/g,
+      (char) =>
+        ({
+          "&": "&amp;",
+          "<": "&lt;",
+          ">": "&gt;",
+          '"': "&quot;",
+          "'": "&#039;",
+        })[char],
+    );
   }
 
   // Bn5alet tartib el egabat
@@ -290,11 +327,15 @@ class Question {
 
   // Bn3red el so2al wel answers
   displayQuestion() {
-    const answersHtml = this.allAnswers.map((answer, index) => `
+    const answersHtml = this.allAnswers
+      .map(
+        (answer, index) => `
       <button class="answer-btn" data-answer="${this.escapeHtml(answer)}">
         <span class="answer-key">${index + 1}</span>
         <span class="answer-text">${this.escapeHtml(answer)}</span>
-      </button>`).join("");
+      </button>`,
+      )
+      .join("");
 
     this.container.innerHTML = `<div class="game-card question-card">
       <div class="xp-bar-container">
@@ -322,13 +363,14 @@ class Question {
 
   // Bnerbot el mouse wel keyboard bel answers
   addEventListeners() {
-    this.container.querySelectorAll(".answer-btn").forEach(button => {
+    this.container.querySelectorAll(".answer-btn").forEach((button) => {
       button.addEventListener("click", () => this.checkAnswer(button));
     });
 
-    this.keyHandler = event => {
+    this.keyHandler = (event) => {
       if (this.answered || !/^[1-4]$/.test(event.key)) return;
-      const button = this.container.querySelectorAll(".answer-btn")[Number(event.key) - 1];
+      const button =
+        this.container.querySelectorAll(".answer-btn")[Number(event.key) - 1];
       if (button) this.checkAnswer(button);
     };
 
@@ -358,7 +400,10 @@ class Question {
 
       // Bnshra7 el step da
       if (this.timeRemaining <= 10) timerBadge.classList.add("warning");
-      if (this.timeRemaining <= 5 && this.timeRemaining > 0) playSound("warning");
+
+      if (this.timeRemaining <= 5 && this.timeRemaining > 0) {
+        playSound("warning");
+      }
 
       if (this.timeRemaining === 0) {
         this.stopTimer();
@@ -385,7 +430,10 @@ class Question {
     this.highlightCorrectAnswer();
 
     const card = this.container.querySelector(".question-card");
-    card.insertAdjacentHTML("beforeend", '<div class="time-up-message"><i class="fa-solid fa-clock"></i> TIME\'S UP!</div>');
+    card.insertAdjacentHTML(
+      "beforeend",
+      '<div class="time-up-message"><i class="fa-solid fa-clock"></i> TIME\'S UP!</div>',
+    );
 
     this.disableAnswers();
     this.animateQuestion(1500);
@@ -421,10 +469,12 @@ class Question {
 
   // Bnshra7 el step da
   disableAnswers() {
-    this.container.querySelectorAll(".answer-btn").forEach(button => {
-      if (!button.classList.contains("correct") &&
-          !button.classList.contains("wrong") &&
-          !button.classList.contains("correct-reveal")) {
+    this.container.querySelectorAll(".answer-btn").forEach((button) => {
+      if (
+        !button.classList.contains("correct") &&
+        !button.classList.contains("wrong") &&
+        !button.classList.contains("correct-reveal")
+      ) {
         button.classList.add("disabled");
       }
       button.disabled = true;
@@ -433,8 +483,10 @@ class Question {
 
   // Bnewada7 el egaba el sa7
   highlightCorrectAnswer() {
-    this.container.querySelectorAll(".answer-btn").forEach(button => {
-      if (button.dataset.answer.toLowerCase() === this.correctAnswer.toLowerCase()) {
+    this.container.querySelectorAll(".answer-btn").forEach((button) => {
+      if (
+        button.dataset.answer.toLowerCase() === this.correctAnswer.toLowerCase()
+      ) {
         button.classList.add("correct-reveal");
       }
     });
@@ -443,7 +495,11 @@ class Question {
   // Bngeeb el so2al elly ba3do aw n3red el result
   getNextQuestion() {
     if (this.quiz.nextQuestion()) {
-      const nextQuestion = new Question(this.quiz, this.container, this.onQuizEnd);
+      const nextQuestion = new Question(
+        this.quiz,
+        this.container,
+        this.onQuizEnd,
+      );
       nextQuestion.displayQuestion();
     } else {
       this.container.innerHTML = this.quiz.endQuiz();
@@ -479,7 +535,7 @@ class App {
     this.lastSettings = null;
 
     this.startQuizBtn.addEventListener("click", () => this.startQuiz());
-    this.questionsNumber.addEventListener("keydown", event => {
+    this.questionsNumber.addEventListener("keydown", (event) => {
       if (event.key === "Enter") {
         event.preventDefault();
         this.startQuiz();
@@ -507,19 +563,35 @@ class App {
       <button class="btn-play retry-btn"><i class="fa-solid fa-rotate-right"></i> Try Again</button>
     </div>`;
 
-    this.questionsContainer.querySelector(".retry-btn").addEventListener("click", () => {
-      this.startQuiz(this.lastSettings);
-    });
+    this.questionsContainer
+      .querySelector(".retry-btn")
+      .addEventListener("click", () => {
+        this.startQuiz(this.lastSettings);
+      });
   }
 
   // Bnshra7 el step da
   validateForm() {
+    const playerName = this.playerNameInput.value.trim();
+    if (playerName.length < 3) {
+      return {
+        isValid: false,
+        error: "Please enter a name with at least 3 characters.",
+      };
+    }
+
     const rawValue = this.questionsNumber.value.trim();
     const amount = Number(rawValue);
 
-    if (!rawValue) return { isValid: false, error: "Please enter the number of questions." };
-    if (!Number.isInteger(amount) || amount < 1) return { isValid: false, error: "The minimum number of questions is 1." };
-    if (amount > 50) return { isValid: false, error: "The maximum number of questions is 50." };
+    if (!rawValue)
+      return { isValid: false, error: "Please enter the number of questions." };
+    if (!Number.isInteger(amount) || amount < 1)
+      return { isValid: false, error: "The minimum number of questions is 1." };
+    if (amount > 50)
+      return {
+        isValid: false,
+        error: "The maximum number of questions is 50.",
+      };
 
     return { isValid: true, error: null };
   }
@@ -552,10 +624,10 @@ class App {
       }
 
       options = {
-        playerName: this.playerNameInput.value.trim() || "Player",
+        playerName: this.playerNameInput.value.trim(),
         category: this.categoryInput.value,
         difficulty: this.difficultyInput.value,
-        numberOfQuestions: Number(this.questionsNumber.value)
+        numberOfQuestions: Number(this.questionsNumber.value),
       };
     }
 
@@ -568,7 +640,7 @@ class App {
       options.category,
       options.difficulty,
       options.numberOfQuestions,
-      options.playerName
+      options.playerName,
     );
 
     try {
@@ -578,12 +650,14 @@ class App {
       const firstQuestion = new Question(
         this.currentQuiz,
         this.questionsContainer,
-        () => this.resetToStart()
+        () => this.resetToStart(),
       );
 
       firstQuestion.displayQuestion();
     } catch (error) {
-      this.showError(error.message || "Failed to load questions. Please try again.");
+      this.showError(
+        error.message || "Failed to load questions. Please try again.",
+      );
     }
   }
 
@@ -596,9 +670,17 @@ class App {
 
   // Bnshra7 el step da
   escapeHtml(value) {
-    return String(value).replace(/[&<>"']/g, char => ({
-      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;"
-    })[char]);
+    return String(value).replace(
+      /[&<>"']/g,
+      (char) =>
+        ({
+          "&": "&amp;",
+          "<": "&lt;",
+          ">": "&gt;",
+          '"': "&quot;",
+          "'": "&#039;",
+        })[char],
+    );
   }
 }
 
